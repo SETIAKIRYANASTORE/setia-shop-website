@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>SETIA KIRYANA STORE</title>
+  <style>
+    :root{
+      --accent: #ff6600;
+      --accent-2: #ff8a33;
+      --muted: #666;
+      --card-bg: #fff;
+      --bg: #f5f5f7;
+      --radius: 10px;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family: system-ui, Arial, sans-serif;background:var(--bg);color:#222}
+    header{background:linear-gradient(90deg,var(--accent),var(--accent-2));color:white;padding:12px 16px;display:flex;align-items:center;gap:12px;justify-content:space-between}
+    .brand{display:flex;align-items:center;gap:12px}
+    .logo-wrap{display:flex;align-items:center;gap:10px}
+    .logo-svg{width:56px;height:56px}
+    header h1{font-size:18px;margin:0}
+    header .small{font-size:12px;opacity:0.95}
+    .top-controls{display:flex;gap:8px;align-items:center}
+    .search-input{padding:8px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.25);min-width:220px}
+    .btn{background:var(--accent);color:white;border:none;padding:10px 12px;border-radius:8px;cursor:pointer}
+    .btn.secondary{background:#fff;color:#111;border:0}
+    .container{max-width:1100px;margin:18px auto;padding:0 16px;display:grid;grid-template-columns:1fr 360px;gap:18px}
+    .products{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+    .card{background:var(--card-bg);padding:12px;border-radius:12px;box-shadow:0 4px 12px rgba(0,0,0,0.06);display:flex;flex-direction:column;gap:8px}
+    .card img{width:100%;height:140px;object-fit:cover;border-radius:8px}
+    .card h3{margin:0;font-size:16px}
+    .price{font-weight:700;color:var(--accent)}
+    .cart{position:sticky;top:18px}
+    .cart .card{padding:12px}
+    .cart-items{max-height:340px;overflow:auto;display:flex;flex-direction:column;gap:10px;margin-bottom:8px}
+    .cart-row{display:flex;gap:10px;align-items:center}
+    .cart-row img{width:56px;height:56px;object-fit:cover;border-radius:6px}
+    .qty-control{display:flex;gap:6px;align-items:center}
+    .small{font-size:13px;color:var(--muted)}
+    .totals{display:flex;justify-content:space-between;margin-top:8px;align-items:center}
+    footer.note{text-align:center;font-size:13px;color:var(--muted);padding:14px 0}
+    /* modal styles */
+    .modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,0.45);padding:18px;z-index:60}
+    .modal.open{display:flex}
+    .modal-card{width:100%;max-width:680px;background:white;border-radius:12px;padding:18px;box-shadow:0 20px 40px rgba(0,0,0,0.2)}
+    input,select,textarea{width:100%;padding:10px;border-radius:8px;border:1px solid #ddd;box-sizing:border-box}
+    .row{display:flex;gap:12px}
+    .row .col{flex:1}
+    @media (max-width:900px){.container{grid-template-columns:1fr}.cart{position:relative;top:auto}.top-controls{flex-wrap:wrap}}
+    /* admin panel */
+    .admin-panel{background:#fff;padding:12px;border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,0.06);margin-bottom:12px}
+    .hidden{display:none}
+    .notice{font-size:13px;color:#333;padding:8px 10px;border-radius:8px;background:linear-gradient(180deg,#fff8f2,#fff)}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo-wrap">
+        <!-- Simple SVG logo (shopping bag + wheat) -->
+        <svg class="logo-svg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <rect x="12" y="28" width="76" height="58" rx="10" fill="#fff" />
+          <path d="M30 28 L30 22 A20 20 0 0 1 70 22 L70 28" fill="none" stroke="#2b7a3a" stroke-width="4" stroke-linecap="round"/>
+          <path d="M45 48 C52 44 58 44 65 48" stroke="#ff6600" stroke-width="3" fill="none" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div>
+        <h1>SETIA KIRYANA STORE</h1>
+        <div class="small">4 MARLA COLONY • +91 83079 09495</div>
+      </div>
+    </div>
+
+    <div class="top-controls">
+      <input id="searchBox" class="search-input" placeholder="Search your product here" aria-label="search products">
+      <button class="btn" id="searchBtn">Search</button>
+      <button class="btn secondary" id="adminBtn">Admin Login</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section>
+      <div id="adminArea" class="admin-panel hidden">
+        <strong>Admin Panel</strong>
+        <div style="margin-top:8px" id="adminNotice" class="notice">Logged in as <span id="adminUser">admin</span>. Use the form to add products.</div>
+        <div style="margin-top:10px; display:flex; gap:10px; align-items:flex-end;">
+          <input id="newName" placeholder="Product name">
+          <input id="newPrice" placeholder="Price (number)">
+        </div>
+        <div style="margin-top:8px; display:flex; gap:10px; align-items:flex-end;">
+          <input id="newImg" placeholder="Image URL (optional)">
+          <button class="btn" id="addProductBtn">Add Product</button>
+          <button class="btn secondary" id="logoutBtn">Logout</button>
+        </div>
+      </div>
+
+      <h2 style="margin-top:0">Products</h2>
+      <div class="products" id="productList">
+        <!-- products rendered by JS -->
+      </div>
+    </section>
+
+    <aside class="cart">
+      <div class="card">
+        <h3>Cart</h3>
+        <div class="cart-items" id="cartItems">
+          <!-- cart rows -->
+        </div>
+
+        <div class="totals">
+          <div class="small">Subtotal</div>
+          <div id="cartSubtotal">₹0.00</div>
+        </div>
+
+        <div style="margin-top:12px; display:flex; gap:8px;">
+          <button class="btn" id="checkoutBtn">Proceed to Checkout</button>
+          <button class="btn secondary" id="clearCartBtn">Clear</button>
+        </div>
+        <div style="margin-top:8px;" class="small">Payment options: Cash on Delivery, UPI, PhonePe, Google Pay</div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="note">Demo ordering system — Customize products and WhatsApp number in code.</footer>
+
+  <!-- Login Modal -->
+  <div class="modal" id="loginModal" aria-hidden="true">
+    <div class="modal-card">
+      <h3>Admin Login</h3>
+      <form id="loginForm">
+        <div style="margin-bottom:8px;">
+          <label class="small">ID</label>
+          <input id="loginId" required placeholder="Enter admin ID">
+        </div>
+        <div style="margin-bottom:8px;">
+          <label class="small">Password</label>
+          <input id="loginPwd" type="password" required placeholder="Enter password">
+        </div>
+        <div style="display:flex; gap:8px; justify-content:flex-end;">
+          <button type="button" class="btn secondary" id="closeLogin">Cancel</button>
+          <button type="submit" class="btn">Login</button>
+        </div>
+        <div class="small" style="margin-top:8px;color:#333">(Demo credentials: ID = <strong></strong> , Password = <strong></strong>)</div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Checkout modal -->
+  <div class="modal" id="checkoutModal">
+    <div class="modal-card">
+      <h3>Checkout</h3>
+      <form id="checkoutForm">
+        <div class="row">
+          <div class="col">
+            <label class="small">Name</label>
+            <input type="text" id="custName" required placeholder="आपका नाम">
+          </div>
+          <div class="col">
+            <label class="small">Phone</label>
+            <input type="tel" id="custPhone" required placeholder="मोबाइल नंबर">
+          </div>
+        </div>
+
+        <div style="margin-top:8px;">
+          <label class="small">Pincode / Address</label>
+          <textarea id="custAddress" required placeholder="पूरा पता (घर/कॉलोनी/शहर)"></textarea>
+        </div>
+
+        <div style="margin-top:8px;">
+          <label class="small">Payment Method</label>
+          <select id="paymentMethod">
+            <option value="COD">Cash on Delivery (COD)</option>
+            <option value="UPI">UPI / PhonePe / Google Pay</option>
+            <option value="Bank">Bank Transfer</option>
+          </select>
+        </div>
+
+        <div style="margin-top:12px; display:flex; gap:8px; justify-content:flex-end;">
+          <button type="button" class="btn secondary" id="closeCheckout">Cancel</button>
+          <button type="submit" class="btn">Place Order</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    /********* CONFIG *********/
+    const shopName = "SETIA KIRYANA STORE";
+    const shopPhone = "+918307909495"; // WhatsApp target (international format, no spaces)
+    // Admin demo credentials (client-side demo only) - change if you like
+    const ADMIN_ID = "raghav";
+    const ADMIN_PWD = "raghav786";
+    /**************************/
+
+    // Sample products (initial). You can replace or load from storage/CSV.
+    const defaultProducts = [
+      { id: "p1", name: "Aata - 5kg", price: 250, img: "https://via.placeholder.com/400x300.png?text=Aata+5kg" },
+      { id: "p2", name: "Chawal - 5kg", price: 420, img: "https://via.placeholder.com/400x300.png?text=Chawal+5kg" },
+      { id: "p3", name: "Tel - 1L", price: 180, img: "https://via.placeholder.com/400x300.png?text=Tel+1L" },
+      { id: "p4", name: "Daal - 1kg", price: 120, img: "https://via.placeholder.com/400x300.png?text=Daal+1kg" },
+      { id: "p5", name: "Biscuit Pack", price: 45, img: "https://via.placeholder.com/400x300.png?text=Biscuit" }
+    ];
+
+    // Load products from localStorage if present, else default
+    let products = JSON.parse(localStorage.getItem('sk_products')) || defaultProducts.slice();
+
+    // Cart stored as {productId: qty}
+    let cart = JSON.parse(localStorage.getItem("cart_demo")) || {};
+
+    // Admin login state (session storage)
+    const isAdmin = () => sessionStorage.getItem('sk_admin') === 'true';
+
+    // Helpers
+    const formatINR = n => "₹" + Number(n).toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits:2});
+
+    // Render products (optionally filtered by search term)
+    function renderProducts(filter=""){
+      const container = document.getElementById("productList");
+      container.innerHTML = "";
+      const term = filter.trim().toLowerCase();
+      const list = term ? products.filter(p=>p.name.toLowerCase().includes(term)) : products;
+      if(list.length === 0){
+        container.innerHTML = '<div class="small">No products found</div>';
+        return;
+      }
+      for(const p of list){
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = `
+          <img src="${p.img}" alt="${p.name}">
+          <h3>${p.name}</h3>
+          <div class="small">Price: <span class="price">${formatINR(p.price)}</span></div>
+          <div style="margin-top:auto; display:flex; gap:8px;">
+            <button class="btn" data-add="${p.id}">Add to Cart</button>
+            <button class="btn secondary" data-quick="${p.id}">Quick Order</button>
+          </div>
+        `;
+        container.appendChild(card);
+      }
+    }
+
+    // Render cart items
+    function renderCart(){
+      const cartItems = document.getElementById("cartItems");
+      cartItems.innerHTML = "";
+      let subtotal = 0;
+      const ids = Object.keys(cart);
+      if(ids.length === 0){
+        cartItems.innerHTML = `<div class="small">Cart is empty</div>`;
+      } else {
+        for(const id of ids){
+          const qty = cart[id];
+          const p = products.find(x=>x.id===id);
+          if(!p) continue;
+          const row = document.createElement("div");
+          row.className = "cart-row";
+          row.innerHTML = `
+            <img src="${p.img}" alt="${p.name}">
+            <div style="flex:1">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <div><strong>${p.name}</strong><div class="small"> ${formatINR(p.price)} each</div></div>
+                <div style="text-align:right;">
+                  <div class="small">Total</div>
+                  <div><strong>${formatINR(p.price*qty)}</strong></div>
+                </div>
+              </div>
+              <div style="margin-top:8px; display:flex; justify-content:space-between; align-items:center;">
+                <div class="qty-control">
+                  <button class="btn secondary" data-dec="${id}">-</button>
+                  <div style="padding:6px 10px; min-width:36px; text-align:center; border-radius:8px; border:1px solid #eee;">${qty}</div>
+                  <button class="btn secondary" data-inc="${id}">+</button>
+                </div>
+                <div>
+                  <button class="btn secondary" data-remove="${id}">Remove</button>
+                </div>
+              </div>
+            </div>
+          `;
+          cartItems.appendChild(row);
+          subtotal += p.price * qty;
+        }
+      }
+      document.getElementById("cartSubtotal").textContent = formatINR(subtotal);
+      // persist
+      localStorage.setItem("cart_demo", JSON.stringify(cart));
+    }
+
+    // Add to cart
+    function addToCart(id, qty=1){
+      cart[id] = (cart[id] || 0) + qty;
+      renderCart();
+    }
+    function decFromCart(id){
+      if(!cart[id]) return;
+      cart[id]--;
+      if(cart[id] <= 0) delete cart[id];
+      renderCart();
+    }
+    function removeFromCart(id){
+      delete cart[id];
+      renderCart();
+    }
+    function clearCart(){
+      cart = {};
+      renderCart();
+    }
+
+    // Add product (admin)
+    function addProduct(name, price, img){
+      const id = 'p' + Math.random().toString(36).slice(2,9);
+      const product = {id, name: name.trim(), price: Number(price) || 0, img: img || 'https://via.placeholder.com/400x300.png?text=No+Image'};
+      products.unshift(product); // newest first
+      localStorage.setItem('sk_products', JSON.stringify(products));
+      renderProducts(document.getElementById('searchBox').value || '');
+    }
+
+    // Event delegation for product buttons
+    document.addEventListener("click", (e)=>{
+      const add = e.target.getAttribute("data-add");
+      const inc = e.target.getAttribute("data-inc");
+      const dec = e.target.getAttribute("data-dec");
+      const remove = e.target.getAttribute("data-remove");
+      const quick = e.target.getAttribute("data-quick");
+
+      if(add){
+        addToCart(add, 1);
+      } else if(inc){
+        addToCart(inc, 1);
+      } else if(dec){
+        decFromCart(dec);
+      } else if(remove){
+        removeFromCart(remove);
+      } else if(quick){
+        // Add single item and open checkout with that item
+        cart = {}; // clear cart and add quick item
+        cart[quick] = 1;
+        renderCart();
+        openCheckout();
+      }
+    });
+
+    // Search
+    const searchBox = document.getElementById('searchBox');
+    const searchBtn = document.getElementById('searchBtn');
+    searchBtn.addEventListener('click', ()=> renderProducts(searchBox.value));
+    searchBox.addEventListener('keyup', (e)=> {
+      if(e.key === 'Enter') renderProducts(searchBox.value);
+      else renderProducts(searchBox.value);
+    });
+
+    // Admin login modal controls
+    const adminBtn = document.getElementById('adminBtn');
+    const loginModal = document.getElementById('loginModal');
+    const closeLogin = document.getElementById('closeLogin');
+    const loginForm = document.getElementById('loginForm');
+    const adminArea = document.getElementById('adminArea');
+    const logoutBtn = document.getElementById('logoutBtn');
+
+    adminBtn.addEventListener('click', ()=>{
+      loginModal.classList.add('open');
+      document.getElementById('loginId').focus();
+    });
+    closeLogin.addEventListener('click', ()=> loginModal.classList.remove('open'));
+
+    loginForm.addEventListener('submit', (ev)=>{
+      ev.preventDefault();
+      const id = document.getElementById('loginId').value.trim();
+      const pwd = document.getElementById('loginPwd').value;
+      if(id === ADMIN_ID && pwd === ADMIN_PWD){
+        sessionStorage.setItem('sk_admin','true');
+        loginModal.classList.remove('open');
+        showAdmin();
+        alert('Admin login successful');
+      } else {
+        alert('Invalid credentials');
+      }
+    });
+
+    logoutBtn.addEventListener('click', ()=>{
+      sessionStorage.removeItem('sk_admin');
+      hideAdmin();
+    });
+
+    function showAdmin(){
+      adminArea.classList.remove('hidden');
+      document.getElementById('adminUser').textContent = ADMIN_ID;
+    }
+    function hideAdmin(){
+      adminArea.classList.add('hidden');
+    }
+
+    // Add product button
+    document.getElementById('addProductBtn').addEventListener('click', ()=>{
+      const name = document.getElementById('newName').value.trim();
+      const price = document.getElementById('newPrice').value.trim();
+      const img = document.getElementById('newImg').value.trim();
+      if(!name || !price){ alert('Name and price required'); return; }
+      addProduct(name, price, img);
+      document.getElementById('newName').value = '';
+      document.getElementById('newPrice').value = '';
+      document.getElementById('newImg').value = '';
+      alert('Product added');
+    });
+
+    // Checkout modal controls
+    const checkoutModal = document.getElementById("checkoutModal");
+    const checkoutBtn = document.getElementById("checkoutBtn");
+    const closeCheckout = document.getElementById("closeCheckout");
+    const clearCartBtn = document.getElementById("clearCartBtn");
+
+    checkoutBtn.addEventListener("click", () => {
+      const hasItems = Object.keys(cart).length > 0;
+      if(!hasItems){
+        alert("Cart empty — पहले कुछ items add करें।");
+        return;
+      }
+      openCheckout();
+    });
+
+    function openCheckout(){
+      checkoutModal.classList.add("open");
+      const phoneInput = document.getElementById("custPhone");
+      if(!phoneInput.value) phoneInput.value = "";
+    }
+    closeCheckout.addEventListener("click", ()=> checkoutModal.classList.remove("open"));
+    clearCartBtn.addEventListener("click", ()=> { if(confirm("Clear cart?")) clearCart(); });
+
+    // On form submit -> prepare message (WhatsApp)
+    document.getElementById("checkoutForm").addEventListener("submit", (ev)=>{
+      ev.preventDefault();
+      const name = document.getElementById("custName").value.trim();
+      const phone = document.getElementById("custPhone").value.trim();
+      const address = document.getElementById("custAddress").value.trim();
+      const payment = document.getElementById("paymentMethod").value;
+
+      if(!name || !phone || !address){ alert("सभी details भरें।"); return; }
+
+      let subtotal = 0;
+      let itemsText = "";
+      for(const id of Object.keys(cart)){
+        const p = products.find(x=>x.id===id);
+        if(!p) continue;
+        const qty = cart[id];
+        const lineTotal = p.price * qty;
+        subtotal += lineTotal;
+        itemsText += `${p.name} × ${qty} = ₹${lineTotal}\n`;
+      }
+      const total = subtotal;
+
+      let message = `*New Order - ${shopName}*\n\n`;
+      message += `*Customer:* ${name}\n*Phone:* ${phone}\n*Address:* ${address}\n`;
+      message += `*Payment:* ${payment}\n\n`;
+      message += `*Items:*\n${itemsText}\n`;
+      message += `*Subtotal:* ₹${subtotal}\n*Total:* ₹${total}\n\n`;
+      message += `Please confirm the order.`;
+
+      const encoded = encodeURIComponent(message);
+      const waLink = `https://wa.me/${shopPhone.replace(/\D/g,'')}?text=${encoded}`;
+      window.open(waLink, "_blank");
+      alert("Order prepared — WhatsApp open होगा।");
+      clearCart();
+      checkoutModal.classList.remove("open");
+    });
+
+    // initial render
+    if(isAdmin()) showAdmin(); else hideAdmin();
+    renderProducts();
+    renderCart();
+  </script>
+</body>
+</html>
